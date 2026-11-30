@@ -13,21 +13,17 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'evidence'
 
 
-def sign_guestbook(context, base, mobile, errors):
-    """Sign the Guestbook against a stand-in for the book, then start the game from its own window."""
+def send_message(context, base, mobile, errors):
+    """Write to the applicant in Message Augustus against a stand-in server, then start the game from its own window."""
     page = context.new_page()
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
-    kept = [{'id': 1, 'name': '<b>Mum</b>', 'message': 'Very proud.\nStill do not know what it is.', 'at': '2026-11-25T20:01:00Z'}]
     sent = []
-    def book(route):
-        if route.request.method == 'POST':
-            sent.append(route.request.post_data_json)
-            kept.insert(0, {'id': len(kept) + 1, 'name': sent[-1]['name'], 'message': sent[-1]['message'], 'at': '2026-11-27T09:00:00Z'})
-            return route.fulfill(json={'entry': kept[0]})
-        route.fulfill(json={'entries': kept, 'total': len(kept)})
-    page.route('**/api/guestbook', book)
-    page.add_init_script("globalThis.HIRED_GUESTBOOK_URL = '/api/guestbook'")
+    def server(route):
+        sent.append(route.request.post_data_json)
+        route.fulfill(json={'sent': True})
+    page.route('**/api/message', server)
+    page.add_init_script("globalThis.HIRED_MESSAGE_URL = '/api/message'")
     # Behave as an iPhone does: a video fetches none of its pictures until it is told to play.
     page.add_init_script('''(() => {
         const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'preload');
@@ -37,41 +33,40 @@ def sign_guestbook(context, base, mobile, errors):
     page.locator('#start-game').wait_for()
     press = (lambda target: page.locator(target).tap()) if mobile else (lambda target: page.locator(target).click())
     open_item = (lambda target: page.locator(target).tap()) if mobile else (lambda target: page.locator(target).dblclick())
-    # The Guestbook waits as an icon in the applicant's group.
-    expect(page.locator('.guestbook-window')).to_have_count(0)
-    open_item('#desk-guestbook')
-    # What a visitor wrote is shown as the text it is, never as markup.
-    expect(page.locator('.gb-entry')).to_have_count(1)
-    expect(page.locator('.gb-entry b')).to_have_text('<b>Mum</b>')
-    expect(page.locator('.gb-entry b b')).to_have_count(0)
-    expect(page.locator('.gb-status')).to_have_text('1 entry')
-    press('#guestbook-sign')
-    # A name is asked for before anything is sent, and the box stays open with what was typed.
-    page.locator('#gb-message').fill('Came for the CV, stayed for the submarine.')
-    press('#guestbook-ok')
-    expect(page.locator('.w31-message')).to_contain_text('needs a name')
+    # Message Augustus waits as an icon in the applicant's group.
+    expect(page.locator('.message-window')).to_have_count(0)
+    expect(page.locator('#desk-message')).to_contain_text('Message Augustus')
+    open_item('#desk-message')
+    expect(page.locator('.message-window .w31-title')).to_have_text('Message Augustus')
+    expect(page.locator('.ml-to')).to_have_text('Augustus Edem')
+    expect(page.locator('.ml-status')).to_contain_text('Only Augustus reads this')
+    # A name is asked for before anything is sent, and what was typed stays.
+    page.locator('#message-text').fill('Came for the CV, stayed for the submarine.')
+    press('#message-send')
+    expect(page.locator('.w31-message')).to_contain_text('From box')
     press('.w31-message .w31-buttons button')
     assert not sent
-    expect(page.locator('#gb-message')).to_have_value('Came for the CV, stayed for the submarine.')
-    page.locator('#gb-name').fill('  James   M. ')
-    # The email box is optional, says who sees it, and turns away what is not an address.
-    expect(page.locator('.gb-private')).to_contain_text('never shared')
-    page.locator('#gb-email').fill('james at example')
-    press('#guestbook-ok')
+    expect(page.locator('#message-text')).to_have_value('Came for the CV, stayed for the submarine.')
+    page.locator('#message-name').fill('  James   M. ')
+    # The reply address is optional, and what is not an address is turned away.
+    page.locator('#message-email').fill('james at example')
+    press('#message-send')
     expect(page.locator('.w31-message')).to_contain_text('does not look like an email address')
     press('.w31-message .w31-buttons button')
     assert not sent
-    page.locator('#gb-email').fill('james@example.test')
-    press('#guestbook-ok')
-    expect(page.locator('#gb-name')).to_have_count(0)
-    expect(page.locator('.gb-entry')).to_have_count(2)
-    expect(page.locator('.gb-entry b').first).to_have_text('James M.')
-    expect(page.locator('.gb-status')).to_contain_text('Signed')
-    assert sent == [{'name': 'James M.', 'message': 'Came for the CV, stayed for the submarine.', 'email': 'james@example.test', 'website': ''}], sent
-    # The address went to the book and is nowhere in the window.
-    assert 'james@example.test' not in page.locator('.guestbook-window').inner_text()
+    page.locator('#message-email').fill('james@example.test')
+    page.locator('#message-subject').fill('Your application')
+    press('#message-send')
+    expect(page.locator('.w31-message')).to_contain_text('has been sent to Augustus Edem')
+    press('.w31-message .w31-buttons button')
+    expect(page.locator('.ml-status')).to_have_text('Message sent.')
+    assert sent == [{'name': 'James M.', 'email': 'james@example.test', 'subject': 'Your application', 'message': 'Came for the CV, stayed for the submarine.', 'website': ''}], sent
+    # The message is cleared for the next one; the name and address stay.
+    expect(page.locator('#message-text')).to_have_value('')
+    expect(page.locator('#message-name')).to_have_value('  James   M. ')
+    press('#message-cancel')
+    expect(page.locator('.message-window')).to_have_count(0)
     # On a first visit HIRE.EXE opens on the intro, and the title lands after it.
-    press('#guestbook-close')
     open_item('#start-game')
     expect(page.locator('#game-window')).to_be_visible()
     expect(page.locator('.intro-osd')).to_have_text('CH 1')
@@ -233,13 +228,13 @@ def run(profile, base):
         def launch():
             open_item('#start-game')
         expect(page.locator('#game-window')).to_be_hidden()
-        # Only Program Manager is open at the start. HIRE.EXE and the Guestbook wait as icons.
+        # Only Program Manager is open at the start. HIRE.EXE and Message Augustus wait as icons.
         expect(page.locator('#hire-start')).to_have_count(0)
-        expect(page.locator('.guestbook-window')).to_have_count(0)
+        expect(page.locator('.message-window')).to_have_count(0)
         assert page.evaluate("[...document.querySelectorAll('.w31-window')].filter(w => w.offsetParent).map(w => w.dataset.win).join() === 'progman'")
         expect(page.locator('#main-window #start-game')).to_have_count(1)
-        expect(page.locator('#main-window #desk-guestbook')).to_have_count(1)
-        sign_guestbook(context, base, mobile, errors)
+        expect(page.locator('#main-window #desk-message')).to_have_count(1)
+        send_message(context, base, mobile, errors)
         two_editions(context, base, errors)
         # Submarine (final).exe is there from the start, with no save needed, in the Games group.
         expect(page.locator('#games-window #desk-sub')).to_have_count(1)
@@ -257,7 +252,7 @@ def run(profile, base):
         standard = "new Set([...document.querySelectorAll('.pm-group-win:not([hidden])')].map(w => w.offsetWidth + 'x' + w.offsetHeight)).size === 1"
         assert page.evaluate(below) and page.evaluate(snug) and page.evaluate(standard)
         assert page.locator('#main-window').evaluate("w => w.offsetWidth <= 4 * 90 + 16")
-        # The Internet group links Edem's own sites, and Working On the projects in progress.
+        # The My Work group links Edem's own sites, and Working On the projects in progress.
         for item, url in {'#desk-link-vimeo':'https://vimeo.com/emotiveimpact', '#desk-link-vlume':'https://vlumeaudio.com/', '#desk-link-cairn':'https://cairnmac.com/',
                           '#desk-link-emotive-impact':'https://emotiveimpact.io/', '#desk-work-saleane':'https://saleane.vercel.app/', '#desk-work-nospoilers':'https://nospoilers.dev/',
                           '#desk-work-drafthr':'https://drafthr.io/', '#desk-work-lumalook':'https://lumalook.app/', '#desk-work-commune':'https://ourcommune.io/'}.items():
@@ -426,7 +421,7 @@ def run(profile, base):
         activate('.jargon-window #dialog-close')
         activate('#games-window .w31-min')
         expect(page.locator('#games-group')).to_be_visible()
-        # Hire Augustus.exe runs Setup, asks for Disk 2, and ends with email and the Internet group.
+        # Hire Augustus.exe runs Setup, asks for Disk 2, and ends with email and the My Work group.
         open_item('#desk-setup')
         activate('#setup-continue')
         # Minimised, Setup copies up to Disk 2 and then holds the prompt until its window is back.
@@ -463,7 +458,7 @@ def run(profile, base):
         expect(page.locator('.setup-window')).to_have_count(0)
         open_item('#internet-group')
         expect(page.locator('#desk-link-vimeo')).to_have_attribute('href', 'https://vimeo.com/emotiveimpact')
-        # Each Internet item's command line opens its own page from File > Run.
+        # Each My Work item's command line opens its own page from File > Run.
         assert page.evaluate(r'''() => { const seen = []; const real = window.open; window.open = u => { seen.push(u); return null; };
             Hired.progman.run('C:\\NETSCAPE\\NETSCAPE.EXE https://vimeo.com/emotiveimpact'); window.open = real; return seen; }''') == ['https://vimeo.com/emotiveimpact']
         activate('#internet-window .w31-min')
@@ -733,12 +728,12 @@ def run(profile, base):
             print(f'{name} loaded in {time.monotonic() - began:.1f} s', flush=True)
         open_single_file('HIRE-EXE-v0.4-PLAY.html')
         page.locator('#start-game').wait_for()
-        # The single file starts the same way, and its guestbook does not go looking for the book.
-        expect(page.locator('.guestbook-window')).to_have_count(0)
-        open_item('#desk-guestbook')
-        expect(page.locator('.gb-note')).to_contain_text('cannot reach it')
-        expect(page.locator('#guestbook-sign')).to_be_disabled()
-        activate('#guestbook-close')
+        # The single file starts the same way, and its mail window does not try to send anything.
+        expect(page.locator('.message-window')).to_have_count(0)
+        open_item('#desk-message')
+        expect(page.locator('.ml-status')).to_contain_text('cannot reach it')
+        expect(page.locator('#message-send')).to_be_disabled()
+        activate('#message-close')
         # CV.TXT and CV.PDF replace the old CV web page icon.
         expect(page.locator('#home-cv')).to_have_count(0)
         assert page.locator('#home-cv-pdf').get_attribute('href').startswith('data:application/pdf;base64,')

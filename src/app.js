@@ -151,9 +151,9 @@
   }
   // The running game is a task too, so the Task List can switch to it or end it.
   H.wm.extraTasks=()=>(game.state||desktopReturn)&&desktopLaunch?[{title:'HIRE.EXE',switchTo:()=>desktopLaunch(),end:()=>{game.state=null;desktopReturn=null;showHome();}}]:[];
-  // Nothing but Program Manager is open when Windows starts: HIRE.EXE and the Guestbook wait as
+  // Nothing but Program Manager is open when Windows starts: HIRE.EXE and Message Augustus wait as
   // icons in the applicant's group.
-  const openGuestbook=()=>H.guestbook();
+  const openMessage=()=>H.message();
   function showHome() {
     setMode('home');
     $('status').textContent='Ready to play';
@@ -176,7 +176,7 @@
     const offlineCv=globalThis.HIRED_EMBEDDED_CV;
     // The employer's own site, where the edition has one (https:// only).
     const internet=safeLink(E.employerSite)?.startsWith('https://')?E.employerSite:null;
-    // One Internet group icon per platform in the edition.
+    // One My Work group icon per platform in the edition.
     const linkItems=(list,prefix)=>(list||[]).filter(l=>l&&l.name&&safeLink(l.url)?.startsWith('https://'))
       .map(l=>({id:prefix+(l.id||l.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:l.name,url:l.url,icon:l.id||l.name}));
     const platforms=linkItems(E.links,'desk-link-');
@@ -196,7 +196,8 @@
         'home-devlog':{label:'DEVLOG.TXT',icon:H.notepad.icon,command:'NOTEPAD.EXE C:\\HIRE\\DEVLOG.TXT',workdir:'C:\\HIRE',runs:['devlog.txt','devlog'],open:()=>H.notepad('DEVLOG.TXT',globalThis.HIRED_DEVLOG_TXT)},
         'desk-sub':{label:'Submarine (final).exe',icon:SUB_ICON,command:'C:\\HIRE\\SUBMARIN.EXE',workdir:'C:\\HIRE',runs:['submarin.exe','submarin','submarine'],open:()=>H.seaTrial(desktopApp('sea-trial',{icon:SUB_ICON,iconId:'sea-icon'}),()=>{progress.delivered=true;save();})},
         'desk-setup':{label:'Hire Augustus.exe',icon:H.setupIcon,command:'A:\\SETUP.EXE',workdir:'A:\\',runs:['setup.exe','setup','hireaug.exe','hireaug','hireaugustus','hireedem.exe','hireedem'],open:()=>H.hireSetup({E,safeLink,openInternet:internetItems.length?()=>H.progman.openGroup('internet'):null})},
-        'desk-guestbook':{label:'Guestbook',icon:H.guestbookIcon,command:'C:\\HIRE\\GUESTBK.EXE',workdir:'C:\\HIRE',runs:['guestbk.exe','guestbk','guestbook'],open:openGuestbook},
+        // Message Augustus: a private note to the applicant, emailed by /api/message (src/message.js).
+        'desk-message':{label:H.messageTitle(),icon:H.messageIcon,command:'C:\\HIRE\\MSMAIL.EXE',workdir:'C:\\HIRE',runs:['msmail.exe','msmail','mail','message'],open:openMessage},
         'desk-jargon':{label:'Jargon',icon:H.jargonIcon,command:'JARGON.EXE',workdir:'C:\\WINDOWS',runs:['jargon.exe','jargon'],open:()=>H.jargon()},
         'desk-calc':{label:'Calculator',icon:CALC_ICON,command:'CALC.EXE',workdir:'C:\\WINDOWS',runs:['calc.exe','calc'],open:()=>H.desktopCalculator(desktopApp('calc',{icon:CALC_ICON,iconId:'calc-icon'}))},
         ...(internet?{'desk-netscape':{label:'Netscape Navigator',icon:'<span class="pm-glyph pm-glyph-navigator">N</span>',href:internet,linkAttrs:'target="_blank" rel="noopener noreferrer"',command:'C:\\NETSCAPE\\NETSCAPE.EXE',workdir:'C:\\NETSCAPE',runs:['netscape.exe','netscape'],open:()=>window.open(internet,'_blank','noopener,noreferrer')}}:{}),
@@ -204,10 +205,10 @@
       }),
       groups:[
         // Only the applicant's own group starts open; the rest wait as icons along the bottom.
-        {id:'main',title:E.applicant,file:'AUGUSTUS.GRP',state:'normal',items:[...(E.readme?['home-readme']:[]),'start-game','home-cv-txt','home-cv-pdf','home-devlog','desk-setup','desk-guestbook']},
+        {id:'main',title:E.applicant,file:'AUGUSTUS.GRP',state:'normal',items:[...(E.readme?['home-readme']:[]),'start-game','home-cv-txt','home-cv-pdf','home-devlog','desk-setup','desk-message']},
         {id:'accessories',title:'Accessories',file:'ACCESSOR.GRP',items:['desk-calc']},
         {id:'games',title:'Games',file:'GAMES.GRP',items:['desk-jargon','desk-sub']},
-        ...(internetItems.length?[{id:'internet',title:'Internet',file:'INTERNET.GRP',items:internetItems}]:[]),
+        ...(internetItems.length?[{id:'internet',title:'My Work',file:'MYWORK.GRP',items:internetItems}]:[]),
         ...(working.length?[{id:'working',title:'Working On',file:'WORKING.GRP',items:working.map(l=>l.id)}]:[])
       ],
       hooks:{
@@ -760,7 +761,7 @@
         cd:()=>print('C:\\\n'),
         exit:()=>{}
       };
-      const needsWindows=['hire','calc','progman','winhelp','taskman','submarin','netscape','control','write','notepad','jargon','setup','hireaug','hireaugustus','hireedem','guestbk','guestbook'];
+      const needsWindows=['hire','calc','progman','winhelp','taskman','submarin','netscape','control','write','notepad','jargon','setup','hireaug','hireaugustus','hireedem','msmail','mail','message'];
       function run(raw){
         const text=raw.trim();
         print(ps()+raw);

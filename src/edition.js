@@ -6,7 +6,7 @@ const solvedEdition = {
   role: 'Builder',
   applicant: 'Augustus Edem',
   editionLabel: 'SOLVED STUDIO EDITION',
-  // The employer's own site: a Netscape Navigator icon in the desktop's Internet group.
+  // The employer's own site: a Netscape Navigator icon in the desktop's My Work group.
   employerSite: 'https://solved.studio/',
   // The cutscenes are the director's cut in src/director-scenes.js.
   directorCut: true,
@@ -69,11 +69,11 @@ WHERE EVERYTHING IS
 HIRE.EXE: The game. Four worlds, about five minutes.
 CV.TXT and CV.PDF: The facts, for people who skip to the end.
 DEVLOG.TXT: How this was made, a day at a time.
-Internet: Things I have shipped. Double-click to open.
+My Work: Things I have shipped. Double-click to open.
 Working On: Things in beta. Same again.
 Games: The submarine. Nobody asked for it.
 Hire Augustus.exe: Run this last.
-Guestbook: Sign it on your way out.
+Message Augustus: Write to me. Nobody else reads it.
 
 KNOWN ISSUES
 
@@ -109,7 +109,7 @@ Augustus Edem
       work:'I designed the flow around what the customer asks for and what the owner needs to see in their diary.', url:'https://saleane.vercel.app/' }
   ],
   contactUrl: 'mailto:emotiveimpact@gmail.com?subject=HIRE.EXE%20-%20Let%27s%20talk',
-  // Each platform becomes an icon in the desktop's Internet group (https:// links only).
+  // Each platform becomes an icon in the desktop's My Work group (https:// links only).
   // Add more here once Edem confirms them; Hire Augustus.exe sends people to that group.
   links: [
     { name: 'Video Portfolio', id: 'vimeo', url: 'https://vimeo.com/emotiveimpact' },
