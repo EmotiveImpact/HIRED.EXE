@@ -199,7 +199,7 @@
         '<div class="setup-done"><span class="w31-icon w31-icon-info" aria-hidden="true">i</span><div>' +
         '<p>' + esc(person) + ' has been installed at ' + esc(company) + '.</p>' +
         '<p class="setup-plain">Before ' + esc(first) + ' can start, you will need to arrange an interview. Restarting your computer will not help.</p>' +
-        (openInternet ? '<p class="setup-plain">To find ' + esc(first) + ' elsewhere online, open the Internet group in Program Manager.</p>' : '') + '</div></div>',
+        (openInternet ? '<p class="setup-plain">To find ' + esc(first) + ' elsewhere online, open the My Work group in Program Manager.</p>' : '') + '</div></div>',
         list);
     }
 

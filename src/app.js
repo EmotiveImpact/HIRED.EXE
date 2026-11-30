@@ -176,7 +176,7 @@
     const offlineCv=globalThis.HIRED_EMBEDDED_CV;
     // The employer's own site, where the edition has one (https:// only).
     const internet=safeLink(E.employerSite)?.startsWith('https://')?E.employerSite:null;
-    // One Internet group icon per platform in the edition.
+    // One My Work group icon per platform in the edition.
     const linkItems=(list,prefix)=>(list||[]).filter(l=>l&&l.name&&safeLink(l.url)?.startsWith('https://'))
       .map(l=>({id:prefix+(l.id||l.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:l.name,url:l.url,icon:l.id||l.name}));
     const platforms=linkItems(E.links,'desk-link-');
@@ -208,7 +208,7 @@
         {id:'main',title:E.applicant,file:'AUGUSTUS.GRP',state:'normal',items:[...(E.readme?['home-readme']:[]),'start-game','home-cv-txt','home-cv-pdf','home-devlog','desk-setup','desk-message']},
         {id:'accessories',title:'Accessories',file:'ACCESSOR.GRP',items:['desk-calc']},
         {id:'games',title:'Games',file:'GAMES.GRP',items:['desk-jargon','desk-sub']},
-        ...(internetItems.length?[{id:'internet',title:'Internet',file:'INTERNET.GRP',items:internetItems}]:[]),
+        ...(internetItems.length?[{id:'internet',title:'My Work',file:'MYWORK.GRP',items:internetItems}]:[]),
         ...(working.length?[{id:'working',title:'Working On',file:'WORKING.GRP',items:working.map(l=>l.id)}]:[])
       ],
       hooks:{

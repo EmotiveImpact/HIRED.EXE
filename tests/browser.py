@@ -252,7 +252,7 @@ def run(profile, base):
         standard = "new Set([...document.querySelectorAll('.pm-group-win:not([hidden])')].map(w => w.offsetWidth + 'x' + w.offsetHeight)).size === 1"
         assert page.evaluate(below) and page.evaluate(snug) and page.evaluate(standard)
         assert page.locator('#main-window').evaluate("w => w.offsetWidth <= 4 * 90 + 16")
-        # The Internet group links Edem's own sites, and Working On the projects in progress.
+        # The My Work group links Edem's own sites, and Working On the projects in progress.
         for item, url in {'#desk-link-vimeo':'https://vimeo.com/emotiveimpact', '#desk-link-vlume':'https://vlumeaudio.com/', '#desk-link-cairn':'https://cairnmac.com/',
                           '#desk-link-emotive-impact':'https://emotiveimpact.io/', '#desk-work-saleane':'https://saleane.vercel.app/', '#desk-work-nospoilers':'https://nospoilers.dev/',
                           '#desk-work-drafthr':'https://drafthr.io/', '#desk-work-lumalook':'https://lumalook.app/', '#desk-work-commune':'https://ourcommune.io/'}.items():
@@ -421,7 +421,7 @@ def run(profile, base):
         activate('.jargon-window #dialog-close')
         activate('#games-window .w31-min')
         expect(page.locator('#games-group')).to_be_visible()
-        # Hire Augustus.exe runs Setup, asks for Disk 2, and ends with email and the Internet group.
+        # Hire Augustus.exe runs Setup, asks for Disk 2, and ends with email and the My Work group.
         open_item('#desk-setup')
         activate('#setup-continue')
         # Minimised, Setup copies up to Disk 2 and then holds the prompt until its window is back.
@@ -458,7 +458,7 @@ def run(profile, base):
         expect(page.locator('.setup-window')).to_have_count(0)
         open_item('#internet-group')
         expect(page.locator('#desk-link-vimeo')).to_have_attribute('href', 'https://vimeo.com/emotiveimpact')
-        # Each Internet item's command line opens its own page from File > Run.
+        # Each My Work item's command line opens its own page from File > Run.
         assert page.evaluate(r'''() => { const seen = []; const real = window.open; window.open = u => { seen.push(u); return null; };
             Hired.progman.run('C:\\NETSCAPE\\NETSCAPE.EXE https://vimeo.com/emotiveimpact'); window.open = real; return seen; }''') == ['https://vimeo.com/emotiveimpact']
         activate('#internet-window .w31-min')
