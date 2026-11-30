@@ -624,6 +624,29 @@ test('the guestbook keeps plain words: it tidies an entry and refuses empty, lon
   for (const fine of ['Greetings from Scunthorpe.', 'A classic assessment.', 'Write to james@solved.studio']) assert.equal(book.refusal('James', fine), '', fine);
 });
 
+test('Message Augustus keeps a note private and plain: it tidies it, refuses what cannot be sent and keeps a short copy', () => {
+  const note = require('../api/message.js');
+  assert.equal(note.cleanLine('  James \u200B  M.\u202E '), 'James M.');
+  // Lines stay as written, links and all: the message goes to the applicant alone.
+  const long = Array.from({length: 12}, (_, i) => 'line ' + i).join('\n');
+  assert.equal(note.cleanBody(long), long);
+  assert.equal(note.cleanBody('  See https://solved.studio/jobs\r\n\n\n\nThanks.  '), 'See https://solved.studio/jobs\n\nThanks.');
+  const ok = {name: 'James', email: '', subject: '', message: 'Hello.'};
+  assert.equal(note.refusal(ok), '');
+  assert.equal(note.refusal({...ok, name: ''}), 'name');
+  assert.equal(note.refusal({...ok, message: ''}), 'message');
+  assert.equal(note.refusal({...ok, message: 'a'.repeat(note.MESSAGE_MAX)}), '');
+  assert.equal(note.refusal({...ok, message: 'a'.repeat(note.MESSAGE_MAX + 1)}), 'long');
+  assert.equal(note.refusal({...ok, subject: 's'.repeat(note.SUBJECT_MAX + 1)}), 'long');
+  assert.equal(note.refusal({...ok, email: 'james@solved.studio'}), '');
+  for (const wrong of ['james', 'james@solved', 'a@b@c.d']) assert.equal(note.refusal({...ok, email: wrong}), 'email', wrong);
+  // The copy in the database fits its 500-character column; the email carries the whole message.
+  assert.equal(note.kept('Hi', 'There.'), 'Hi\n\nThere.');
+  const copy = note.kept('Hi', 'x'.repeat(900));
+  assert.equal([...copy].length, 500);
+  assert.ok(copy.endsWith('...'));
+});
+
 test('every world theme is written out in full: eight notes or rests to the bar on every line', () => {
   require('../src/sea-sound.js');
   require('../src/game-sound.js');

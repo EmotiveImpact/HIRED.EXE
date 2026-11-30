@@ -1,7 +1,7 @@
 // The private page that shows what visitors did: /api/stats?key=... where the key is
 // HIRE_STATS_KEY on the Vercel project. Without the right key it answers 404, like any
 // page that is not there. Every visit is listed with its place, device and the moments
-// src/track.js noted, newest first, and below them the guestbook, where an entry can be hidden.
+// src/track.js noted, newest first, then the private messages and the guestbook, where an entry can be hidden.
 'use strict';
 const {sql, rightKey} = require('./_visits.js');
 
@@ -13,13 +13,24 @@ const country = code => { try { return countries.of(code); } catch (_) { return 
 const PERIODS = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [365, 'A year']];
 
 // Every guestbook entry, with a button to hide it from the Guestbook window or show it again.
+// The Guestbook window has gone, so the section shows only while old entries remain.
 function guestbook(entries, key) {
-  if (!entries) return '';
+  if (!entries || !entries.length) return '';
   const action = '/api/guestbook?key=' + encodeURIComponent(key);
   return `<h2 id="guestbook">Guestbook</h2>
 ${entries.length ? entries.map(([id, when, name, message, hidden, source, email]) => `<section class="visit${hidden === 't' ? ' hidden' : ''}"><header><strong>${esc(name)}</strong>${email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}<span class="soft">${esc(when)}</span>${
   source ? `<span class="soft">from ${esc(source)}</span>` : ''}<form method="post" action="${esc(action)}"><button name="${hidden === 't' ? 'show' : 'hide'}" value="${esc(id)}">${hidden === 't' ? 'Show again' : 'Hide'}</button> <button name="remove" value="${esc(id)}" onclick="return confirm('Delete this entry and its email address for good?')">Delete</button></form></header><p class="said">${esc(message)}</p>${
   hidden === 't' ? '<p class="soft">Hidden: visitors do not see this entry.</p>' : ''}</section>`).join('') : '<p class="empty">Nobody has signed the guestbook yet.</p>'}`;
+}
+
+// Messages sent with Message Augustus: private, never shown on the site. Each was emailed too;
+// the copy here holds the first 500 characters.
+function messages(entries, key) {
+  if (!entries) return '';
+  const action = '/api/guestbook?key=' + encodeURIComponent(key);
+  return `<h2 id="messages">Messages</h2>
+${entries.length ? entries.map(([id, when, name, message, , source, email]) => `<section class="visit"><header><strong>${esc(name)}</strong>${email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : '<span class="soft">no reply address</span>'}<span class="soft">${esc(when)}</span>${
+  source && source !== 'message' ? `<span class="soft">from ${esc(source.replace(/^message via /, ''))}</span>` : ''}<form method="post" action="${esc(action)}"><input type="hidden" name="from" value="messages"><button name="remove" value="${esc(id)}" onclick="return confirm('Delete this message for good?')">Delete</button></form></header><p class="said">${esc(message)}</p></section>`).join('') : '<p class="empty">No messages yet.</p>'}`;
 }
 
 function page(rows, days, key, entries) {
@@ -81,7 +92,8 @@ ${list.map(v => `<section class="visit"><header><strong>${esc(v.when)}</strong><
 <h2>What they did</h2>
 ${popular.length ? `<table>${popular.map(([what, n]) => `<tr><td>${esc(what)}</td><td>${n} ${n === 1 ? 'visit' : 'visits'}</td></tr>`).join('')}</table>` : '<p class="empty">Nobody has opened anything yet.</p>'}`
   : '<h2>Each visit</h2><p class="empty">No visits in this period yet.</p>'}
-${guestbook(entries, key)}
+${messages(entries && entries.filter(e => /^message/.test(e[5] || '')), key)}
+${guestbook(entries && entries.filter(e => !/^message/.test(e[5] || '')), key)}
 </main></body></html>`;
 }
 

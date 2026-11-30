@@ -1,6 +1,6 @@
-// The guestbook: the Guestbook window on the desktop (src/guestbook.js) reads the entries with
-// GET and signs with POST. Entries are kept for good in the guestbook table, beside the visitor
-// log. Names and messages are plain text: this stores them as typed and the window shows them
+// The guestbook: the old Guestbook window read the entries with GET and signed with POST. The
+// desktop now has Message Augustus instead (message.js), whose private copies are hidden rows here.
+// Entries are kept for good in the guestbook table, beside the visitor log. Names and messages are plain text: this stores them as typed and the window shows them
 // as text, never as HTML. A signer may leave an email address for the applicant alone: it is
 // stored with the entry and never sent to the window. The applicant hides an entry, or deletes
 // it and its address for good, from the private visitors page (stats.js), which posts back here
@@ -83,7 +83,7 @@ function answer(res, status, data) {
 }
 
 async function list(res) {
-  const rows = await sql(`select id, name, message, ${STAMP}, count(*) over () from guestbook where not hidden order by at desc, id desc limit ${SHOWN}`);
+  const rows = await sql(`select id, name, message, ${STAMP}, count(*) over () from guestbook where not hidden and coalesce(source, '') not like 'message%' order by at desc, id desc limit ${SHOWN}`);
   answer(res, 200, {entries: rows.map(entry), total: rows.length ? Number(rows[0][4]) : 0});
 }
 
@@ -129,9 +129,10 @@ async function moderate(req, res, key) {
   const data = parse(await readBody(req));
   const id = Number(data.hide || data.show || data.remove);
   if (Number.isInteger(id) && id > 0 && data.remove) await sql('delete from guestbook where id = $1::bigint', [id]);
-  else if (Number.isInteger(id) && id > 0) await sql('update guestbook set hidden = $2::boolean where id = $1::bigint', [id, data.hide ? 'true' : 'false']);
+  // A private message (Message Augustus) stays hidden: it is never shown in the book.
+  else if (Number.isInteger(id) && id > 0) await sql(`update guestbook set hidden = $2::boolean where id = $1::bigint and (coalesce(source, '') not like 'message%' or $2::boolean)`, [id, data.hide ? 'true' : 'false']);
   res.statusCode = 303;
-  res.setHeader('Location', '/api/stats?key=' + encodeURIComponent(key) + '#guestbook');
+  res.setHeader('Location', '/api/stats?key=' + encodeURIComponent(key) + (data.from === 'messages' ? '#messages' : '#guestbook'));
   res.end();
 }
 
@@ -149,4 +150,4 @@ module.exports = async function handler(req, res) {
     answer(res, 500, {error: 'down'});
   }
 };
-Object.assign(module.exports, {cleanName, cleanMessage, cleanEmail, refusal, NAME_MAX, MESSAGE_MAX, EMAIL_MAX});
+Object.assign(module.exports, {tidy, readBody, parse, signer, cleanName, cleanMessage, cleanEmail, refusal, NAME_MAX, MESSAGE_MAX, EMAIL_MAX});
